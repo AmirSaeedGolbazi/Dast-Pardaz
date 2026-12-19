@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+
+{% block title %}داشبورد{% endblock %}
+
+{% block content %}
+<div class="card">
+    <h2>داشبورد</h2>
+
+    <!-- هشدار تکمیل پروفایل -->
+    {% if not profile_is_complete %}
+        <div style="background:#fef3c7; border:1px solid #f59e0b; padding:1rem; border-radius:12px; margin:1rem 0;">
+            <strong>⚠️ اطلاعات شما کامل نیست</strong>
+            <p style="margin-top:0.5rem; color:#92400e;">
+                فیلدهای ناقص: {{ missing_fields|join:", " }}
+            </p>
+            <a href="{% url 'accounts:profile_edit' %}" class="btn btn-success" style="margin-top:0.8rem;">
+                تکمیل اطلاعات
+            </a>
+        </div>
+    {% endif %}
+
+    <!-- هشدار رمز عبور -->
+    {% if not has_password %}
+        <div style="background:#dbeafe; border:1px solid #3b82f6; padding:1rem; border-radius:12px; margin:1rem 0;">
+            <strong>💡 رمز عبور تعیین نکرده‌اید</strong>
+            <p style="margin-top:0.5rem; color:#1e40af;">
+                می‌توانید با کد پیامکی وارد شوید، یا برای راحتی بیشتر یک رمز تعیین کنید.
+            </p>
+            <a href="{% url 'accounts:profile_edit' %}" class="btn" style="margin-top:0.8rem;">
+                تعیین رمز عبور
+            </a>
+        </div>
+    {% endif %}
+
+    <!-- اطلاعات کاربر -->
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:1rem; margin:1.5rem 0;">
+        <div style="background:rgba(99,102,241,0.08); padding:1rem; border-radius:12px;">
+            <p style="color:#64748b; font-size:0.85rem;">نام</p>
+            <p style="font-weight:700;">{{ user.get_full_name|default:"—" }}</p>
+        </div>
+        <div style="background:rgba(99,102,241,0.08); padding:1rem; border-radius:12px;">
+            <p style="color:#64748b; font-size:0.85rem;">شماره موبایل</p>
+            <p style="font-weight:700;">{{ user.phone }}</p>
+        </div>
+        <div style="background:rgba(99,102,241,0.08); padding:1rem; border-radius:12px;">
+            <p style="color:#64748b; font-size:0.85rem;">نقش</p>
+            <p style="font-weight:700;">{{ user.get_role_display }}</p>
+        </div>
+    </div>
+
+    <hr style="margin: 1.5rem 0; border:none; border-top:1px solid rgba(0,0,0,0.1);">
+
+    {% if user.is_broker %}
+        <h3>🔐 پنل واسطه</h3>
+        <p style="color:#64748b;">به‌عنوان واسطه وارد شده‌اید.</p>
+        <div style="display:flex; gap:1rem; flex-wrap:wrap; margin-top:1rem;">
+            <a href="/admin/" class="btn">پنل ادمین</a>
+            <a href="/admin/categories/craftcategory/" class="btn">مدیریت کتگوری‌ها</a>
+            <a href="/admin/orders/order/" class="btn">همه سفارشات</a>
+        </div>
+
+    {% elif user.is_buyer %}
+        <h3>🛍️ پنل خریدار</h3>
+        <p style="color:#64748b;">از اینجا می‌توانید سفارش جدید ثبت کنید.</p>
+        <div style="display:flex; gap:1rem; flex-wrap:wrap; margin-top:1rem;">
+            <a href="{% url 'orders:create' %}" class="btn btn-success">+ سفارش جدید</a>
+            <a href="{% url 'orders:list' %}" class="btn">سفارشات من</a>
+        </div>
+
+    {% elif user.is_artisan %}
+        <h3>🔨 پنل سازنده</h3>
+        <p style="color:#64748b;">سفارشات موجود را ببینید و پیشنهاد قیمت بدهید.</p>
+        <div style="display:flex; gap:1rem; flex-wrap:wrap; margin-top:1rem;">
+            <a href="{% url 'orders:available_orders' %}" class="btn btn-success">سفارشات موجود</a>
+            <a href="{% url 'orders:my_bids' %}" class="btn">پیشنهادات من</a>
+            <a href="{% url 'categories:artisan_specialties' %}" class="btn">تخصص‌های من</a>
+        </div>
+    {% endif %}
+
+    <div style="margin-top:2rem; padding-top:1.5rem; border-top:1px solid rgba(0,0,0,0.1);">
+        <a href="{% url 'accounts:profile_edit' %}" class="btn">✏️ ویرایش اطلاعات</a>
+    </div>
+</div>
+{% endblock %}

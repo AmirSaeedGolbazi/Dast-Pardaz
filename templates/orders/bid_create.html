@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block title %}ثبت پیشنهاد{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:700px; margin:0 auto;">
+    <a href="{% url 'orders:artisan_order_detail' order.pk %}" style="color:var(--primary); text-decoration:none; font-size:0.9rem;">
+        ← بازگشت به سفارش
+    </a>
+    
+    <h2 style="margin:1rem 0;">ثبت پیشنهاد قیمت</h2>
+    <p style="color:#64748b; margin-bottom:1.5rem;">
+        برای سفارش «{{ order.title }}» پیشنهاد خود را ثبت کنید.
+    </p>
+    
+    <!-- خلاصه سفارش -->
+    <div style="display:flex; gap:1rem; background:#f8f9fa; padding:1rem; border-radius:12px; margin-bottom:1.5rem;">
+        {% if order.reference_image %}
+            <img src="{{ order.reference_image.url }}" style="width:80px; height:80px; object-fit:cover; border-radius:8px;">
+        {% endif %}
+        <div>
+            <h4>{{ order.title }}</h4>
+            {% if order.buyer_budget_max %}
+                <p style="color:#059669; font-size:0.9rem;">بودجه خریدار: تا {{ order.buyer_budget_max|floatformat:"0" }} تومان</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    <form method="post" enctype="multipart/form-data" novalidate>
+        {% csrf_token %}
+        
+        {% for field in form %}
+            <div class="form-group">
+                <label for="{{ field.id_for_label }}">
+                    {{ field.label }}
+                    {% if field.field.required %}<span style="color:#ef4444;">*</span>{% endif %}
+                </label>
+                {{ field }}
+                {% if field.errors %}
+                    <div class="errors">{% for e in field.errors %}<p>{{ e }}</p>{% endfor %}</div>
+                {% endif %}
+                {% if field.help_text %}
+                    <small style="color:#64748b;">{{ field.help_text }}</small>
+                {% endif %}
+            </div>
+        {% endfor %}
+        
+        <div style="background:#fef3c7; padding:1rem; border-radius:8px; margin:1rem 0; font-size:0.9rem;">
+            <strong>⚠️ توجه:</strong>
+            قیمتی که وارد می‌کنید، «قیمت سازنده» است. واسطه قیمت نهایی را به خریدار اعلام می‌کند.
+        </div>
+        
+        <div style="display:flex; gap:1rem; margin-top:1.5rem;">
+            <button type="submit" class="btn btn-success" style="flex:1;">ثبت پیشنهاد</button>
+            <a href="{% url 'orders:artisan_order_detail' order.pk %}" class="btn" style="background:#64748b;">انصراف</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

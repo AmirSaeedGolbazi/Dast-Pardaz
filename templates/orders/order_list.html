@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block title %}سفارشات من{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+        <h2>🛍️ سفارشات من</h2>
+        <a href="{% url 'orders:create' %}" class="btn btn-success">+ ثبت سفارش جدید</a>
+    </div>
+
+    {% if orders %}
+    <div style="overflow-x:auto;">
+        <table style="width:100%; border-collapse:collapse;">
+            <thead>
+                <tr style="background:#f3f4f6; text-align:right;">
+                    <th style="padding:12px;">عنوان</th>
+                    <th style="padding:12px;">وضعیت</th>
+                    <th style="padding:12px;">تاریخ</th>
+                    <th style="padding:12px;">عملیات</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                <tr style="border-bottom:1px solid #e5e7eb;">
+                    <td style="padding:12px; font-weight:bold;">{{ order.title }}</td>
+                    <td style="padding:12px;">
+                        {% if order.production_order %}
+                            <span style="background:#d1fae5; color:#065f46; padding:4px 8px; border-radius:6px;">
+                                {{ order.production_order.get_status_display }}
+                            </span>
+                        {% else %}
+                            <span style="background:#e0e7ff; color:#3730a3; padding:4px 8px; border-radius:6px;">
+                                {{ order.get_status_display }}
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td style="padding:12px; color:#6b7280;">{{ order.created_at|date:"Y/m/d" }}</td>
+                    <td style="padding:12px;">
+                        <a href="{% url 'orders:detail' order.pk %}" class="btn btn-sm">جزئیات</a>
+                        {% if order.production_order %}
+                            <a href="{% url 'production:detail' order.production_order.pk %}"
+                               class="btn btn-sm btn-success">📦 پرداخت و پیگیری</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+        <p style="text-align:center; padding:2rem; color:#6b7280;">هنوز سفارشی ثبت نکرده‌اید.</p>
+    {% endif %}
+</div>
+{% endblock %}

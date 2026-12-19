@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ order.title }}{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:800px; margin:0 auto;">
+
+    {% if production %}
+    <div style="background:#f0fdf4; border:1px solid #bbf7d0; padding:1.2rem; border-radius:10px; text-align:center; margin-bottom:1.5rem;">
+        <h3 style="color:#166534; margin-bottom:.5rem;">📦 این سفارش وارد مرحله تولید شده</h3>
+        <p style="margin-bottom:1rem;">وضعیت: <b>{{ production.get_status_display }}</b></p>
+        <a href="{% url 'production:detail' production.pk %}" class="btn btn-success">
+            💳 ورود به پنل پرداخت و پیگیری
+        </a>
+    </div>
+    {% endif %}
+
+    {% if order.reference_image %}
+        <img src="{{ order.reference_image.url }}" alt="{{ order.title }}"
+             style="max-width:100%; border-radius:10px; margin-bottom:1rem;">
+    {% endif %}
+
+    <h2>{{ order.title }}</h2>
+    <p style="color:#6b7280;">وضعیت: {{ order.get_status_display }}</p>
+
+    {% if order.description %}
+        <p style="margin-top:1rem;"><b>توضیحات:</b><br>{{ order.description|linebreaksbr }}</p>
+    {% endif %}
+
+    {% if order.categories.all %}
+        <p style="margin-top:1rem;">
+            <b>کتگوری‌ها:</b>
+            {% for cat in order.categories.all %}
+                <span style="background:#eef2ff; padding:3px 8px; border-radius:6px;">{{ cat.name }}</span>
+            {% endfor %}
+        </p>
+    {% endif %}
+
+    {% if order.buyer_budget_max %}
+        <p style="margin-top:.5rem;"><b>حداکثر بودجه:</b> {{ order.buyer_budget_max|floatformat:"0" }} تومان</p>
+    {% endif %}
+    {% if order.deadline %}
+        <p><b>مهلت تحویل:</b> {{ order.deadline|date:"Y/m/d" }}</p>
+    {% endif %}
+    {% if order.final_price_to_buyer %}
+        <p><b>قیمت نهایی:</b> {{ order.final_price_to_buyer|floatformat:"0" }} تومان</p>
+    {% endif %}
+
+    <p style="color:#9ca3af; margin-top:1rem;">تاریخ ثبت: {{ order.created_at|date:"Y/m/d H:i" }}</p>
+
+    <a href="{% url 'orders:list' %}" class="btn">← بازگشت به لیست</a>
+</div>
+{% endblock %}

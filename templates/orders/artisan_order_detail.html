@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ order.title }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <a href="{% url 'orders:available_orders' %}" style="color:var(--primary); text-decoration:none; font-size:0.9rem;">
+        ← بازگشت به لیست سفارشات
+    </a>
+    
+    <div style="display:flex; justify-content:space-between; align-items:start; gap:2rem; flex-wrap:wrap; margin-top:1.5rem;">
+        <div style="flex:1; min-width:250px;">
+            {% if order.reference_image %}
+                <img src="{{ order.reference_image.url }}" alt="{{ order.title }}" 
+                     style="width:100%; max-width:400px; border-radius:12px; box-shadow:0 4px 20px rgba(0,0,0,0.1);">
+            {% endif %}
+        </div>
+        
+        <div style="flex:2; min-width:250px;">
+            <h2 style="margin-bottom:1rem;">{{ order.title }}</h2>
+            
+            {% if order.categories.all %}
+                <div style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem;">
+                    {% for cat in order.categories.all %}
+                        <span style="background:var(--primary); color:white; padding:0.3rem 1rem; border-radius:20px; font-size:0.85rem;">
+                            {{ cat.name }}
+                        </span>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            
+            {% if order.description %}
+                <div style="background:#f8f9fa; padding:1rem; border-radius:12px; margin-bottom:1rem;">
+                    <strong>توضیحات خریدار:</strong>
+                    <p style="margin-top:0.5rem; color:#475569;">{{ order.description }}</p>
+                </div>
+            {% endif %}
+            
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:0.8rem; margin-bottom:1.5rem;">
+                {% if order.buyer_budget_max %}
+                    <div style="background:rgba(16,185,129,0.1); padding:0.8rem; border-radius:8px;">
+                        <p style="color:#64748b; font-size:0.75rem;">بودجه خریدار</p>
+                        <p style="font-weight:700; color:#059669;">تا {{ order.buyer_budget_max|floatformat:"0" }} تومان</p>
+                    </div>
+                {% endif %}
+                {% if order.deadline %}
+                    <div style="background:rgba(245,158,11,0.1); padding:0.8rem; border-radius:8px;">
+                        <p style="color:#64748b; font-size:0.75rem;">مهلت تحویل</p>
+                        <p style="font-weight:700; color:#d97706;">{{ order.deadline|date:"Y/m/d" }}</p>
+                    </div>
+                {% endif %}
+                <div style="background:rgba(99,102,241,0.1); padding:0.8rem; border-radius:8px;">
+                    <p style="color:#64748b; font-size:0.75rem;">تعداد پیشنهاد</p>
+                    <p style="font-weight:700; color:var(--primary);">{{ bids_count }}</p>
+                </div>
+            </div>
+            
+            <!-- دکمه پیشنهاد -->
+            {% if my_bid %}
+                <div style="background:#d4edda; padding:1rem; border-radius:12px; border:1px solid #10b981;">
+                    <strong style="color:#059669;">✅ شما قبلاً پیشنهاد داده‌اید</strong>
+                    <p style="margin-top:0.5rem; color:#047857;">
+                        قیمت پیشنهادی: {{ my_bid.cost_price|floatformat:"0" }} تومان — 
+                        زمان تحویل: {{ my_bid.delivery_days }} روز
+                    </p>
+                    <p style="font-size:0.85rem; margin-top:0.5rem; color:#059669;">
+                        وضعیت: {{ my_bid.get_status_display }}
+                    </p>
+                </div>
+            {% else %}
+                <a href="{% url 'orders:bid_create' order.pk %}" class="btn btn-success" style="font-size:1.1rem; padding:1rem 2rem;">
+                    💰 ثبت پیشنهاد قیمت
+                </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

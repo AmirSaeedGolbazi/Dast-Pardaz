@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+
+{% block title %}تأیید کد ورود{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:420px; margin:0 auto;">
+    <h2 style="text-align:center; margin-bottom:0.5rem;">تأیید کد ورود</h2>
+    <p style="text-align:center; color:#64748b; margin-bottom:2rem;">
+        کد ۶ رقمی ارسال شده به <strong>{{ phone }}</strong> را وارد کنید.
+    </p>
+    
+    {% if form.non_field_errors %}
+        <div class="errors" style="margin-bottom:1rem;">
+            {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+        </div>
+    {% endif %}
+    
+    <form method="post" novalidate>
+        {% csrf_token %}
+        
+        <div class="form-group">
+            <label for="{{ form.code.id_for_label }}">{{ form.code.label }}</label>
+            {{ form.code }}
+            {% if form.code.errors %}
+                <div class="errors">{% for e in form.code.errors %}<p>{{ e }}</p>{% endfor %}</div>
+            {% endif %}
+        </div>
+        
+        <button type="submit" class="btn btn-success" style="width:100%; margin-top:1rem;">
+            تأیید و ورود
+        </button>
+    </form>
+    
+    <p style="text-align:center; margin-top:1.5rem; color:#64748b;">
+        کد را دریافت نکردید؟
+        <a href="{% url 'accounts:resend_otp' %}?purpose=login" style="color:var(--primary); font-weight:600; text-decoration:none;">
+            ارسال مجدد
+        </a>
+    </p>
+</div>
+{% endblock %}

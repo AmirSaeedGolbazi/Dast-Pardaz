@@ -1,0 +1,72 @@
+{% extends 'broker_panel/base_broker.html' %}
+
+{% block title %}جزئیات سفارش: {{ order.title }}{% endblock %}
+
+{% block content %}
+<div style="background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px;">
+    <h1>{{ order.title }}</h1>
+    <p><strong>خریدار:</strong> {{ order.buyer.get_full_name|default:order.buyer.phone }}</p>
+    <p><strong>وضعیت فعلی:</strong> {{ order.get_status_display }}</p>
+    <p><strong>توضیحات:</strong> {{ order.description }}</p>
+    {% if order.reference_image %}
+        <img src="{{ order.reference_image.url }}" alt="Reference" style="max-width: 200px; border-radius: 8px; margin-top: 10px;">
+    {% endif %}
+</div>
+
+<h2>پیشنهادات سازندگان ({{ bids.count }} مورد)</h2>
+
+<div style="margin-bottom: 15px;">
+    <span>مرتب‌سازی بر اساس: </span>
+    <a href="?sort=price_asc" class="btn {% if current_sort == 'price_asc' %}btn-primary{% else %}btn{% endif %}" style="background: {% if current_sort != 'price_asc' %}#e5e7eb{% endif %}; color: #374151;">💰 ارزان‌ترین</a>
+    <a href="?sort=time_asc" class="btn {% if current_sort == 'time_asc' %}btn-primary{% else %}btn{% endif %}" style="background: {% if current_sort != 'time_asc' %}#e5e7eb{% endif %}; color: #374151;">⚡ سریع‌ترین</a>
+    <a href="?sort=value" class="btn {% if current_sort == 'value' or current_sort == 'value_desc' %}btn-primary{% else %}btn{% endif %}" style="background: {% if current_sort != 'value' and current_sort != 'value_desc' %}#e5e7eb{% endif %}; color: #374151;">🏆 بهترین ارزش</a>
+</div>
+
+{% if accepted_bid %}
+    <div style="background: #d1fae5; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #10b981;">
+        <h3 style="color: #065f46; margin-top: 0;">✅ پیشنهاد تأیید شده:</h3>
+        <p><strong>سازنده:</strong> {{ accepted_bid.artisan.user.get_full_name|default:accepted_bid.artisan.user.phone }}</p>
+        <p><strong>قیمت:</strong> {{ accepted_bid.cost_price|floatformat:"0" }} تومان | <strong>زمان تحویل:</strong> {{ accepted_bid.delivery_days }} روز</p>
+    </div>
+{% else %}
+    <table>
+        <thead>
+            <tr>
+                <th>سازنده</th>
+                <th>قیمت پیشنهادی</th>
+                <th>زمان تحویل (روز)</th>
+                <th>توضیحات سازنده</th>
+                <th>تاریخ ثبت</th>
+                <th>عملیات</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for bid in bids %}
+            <tr style="{% if bid == best_value_bid %}background: #eff6ff;{% endif %}">
+                <td>
+                    {{ bid.artisan.user.get_full_name|default:bid.artisan.user.phone }}
+                    {% if bid == cheapest_bid %}<span style="font-size: 12px; color: #10b981;">(ارزان‌ترین)</span>{% endif %}
+                    {% if bid == fastest_bid %}<span style="font-size: 12px; color: #f59e0b;">(سریع‌ترین)</span>{% endif %}
+                </td>
+                <td>{{ bid.cost_price|floatformat:"0" }} تومان</td>
+                <td>{{ bid.delivery_days }}</td>
+                <td>{{ bid.description|truncatewords:10 }}</td>
+                <td>{{ bid.created_at|date:"Y/m/d H:i" }}</td>
+                <td>
+                    <form method="post" action="{% url 'broker_panel:accept_bid' bid.id %}" style="display: inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-success" onclick="return confirm('آیا از تأیید این پیشنهاد مطمئن هستید؟ بقیه رد خواهند شد.')">تأیید</button>
+                    </form>
+                    <form method="post" action="{% url 'broker_panel:reject_bid' bid.id %}" style="display: inline; margin-right: 5px;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-danger" onclick="return confirm('آیا مطمئن هستید؟')">رد</button>
+                    </form>
+                </td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" style="text-align: center;">هنوز پیشنهادی ثبت نشده است.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% endif %}
+{% endblock %}

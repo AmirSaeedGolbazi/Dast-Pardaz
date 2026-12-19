@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+
+{% if accepted_bids_not_seen %}
+    <div style="background:#d1fae5; border:2px solid #10b981; padding:1.5rem; border-radius:12px; margin-bottom:1.5rem;">
+        <h3 style="color:#065f46; margin-bottom:1rem;">🎉 پیشنهاد شما تأیید شد!</h3>
+        {% for bid in accepted_bids_not_seen %}
+            <div style="background:white; padding:1rem; border-radius:8px; margin-bottom:0.5rem;">
+                <p>
+                    پیشنهاد شما برای سفارش
+                    <strong>«{{ bid.order.title }}»</strong>
+                    تأیید شد.
+                    قیمت: <strong>{{ bid.cost_price|floatformat:"0" }} تومان</strong>
+                </p>
+                <a href="{% url 'orders:artisan_order_detail' bid.order.pk %}" class="btn btn-success btn-sm" style="margin-top:0.5rem;">
+                    مشاهده سفارش
+                </a>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+{% block title %}سفارشات موجود{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:1rem; margin-bottom:1.5rem;">
+        <div>
+            <h2>سفارشات موجود</h2>
+            <p style="color:#64748b; font-size:0.9rem;">
+                سفارشاتی که با تخصص شما هم‌خوانی دارند.
+            </p>
+        </div>
+        <a href="{% url 'orders:my_bids' %}" class="btn">پیشنهادات من</a>
+    </div>
+
+    <!-- فیلترها -->
+    <form method="get" style="background:rgba(99,102,241,0.05); padding:1rem; border-radius:12px; margin-bottom:1.5rem;">
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:1rem; align-items:end;">
+            <div class="form-group" style="margin:0;">
+                <label style="font-size:0.9rem;">کتگوری</label>
+                <select name="category" style="width:100%; padding:0.6rem; border-radius:8px; border:2px solid rgba(99,102,241,0.2);">
+                    <option value="">همه کتگوری‌ها</option>
+                    {% for cat in my_categories %}
+                        <option value="{{ cat.slug }}" {% if selected_category == cat.slug %}selected{% endif %}>
+                            ⭐ {{ cat.name }} (تخصص من)
+                        </option>
+                    {% endfor %}
+                    {% for cat in all_categories %}
+                        {% if cat not in my_categories %}
+                            <option value="{{ cat.slug }}" {% if selected_category == cat.slug %}selected{% endif %}>
+                                {{ cat.name }}
+                            </option>
+                        {% endif %}
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group" style="margin:0;">
+                <label style="font-size:0.9rem;">حداکثر بودجه (تومان)</label>
+                <input type="number" name="budget_max" value="{{ budget_max }}"
+                       placeholder="مثلاً: 5000000"
+                       style="width:100%; padding:0.6rem; border-radius:8px; border:2px solid rgba(99,102,241,0.2);">
+            </div>
+
+            <div style="display:flex; gap:0.5rem;">
+                <button type="submit" class="btn btn-success" style="flex:1;">اعمال فیلتر</button>
+                <a href="{% url 'orders:available_orders' %}" class="btn" style="background:#64748b;">پاک کردن</a>
+            </div>
+        </div>
+    </form>
+
+    {% if orders %}
+        <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); gap:1rem;">
+            {% for order in orders %}
+                <a href="{% url 'orders:artisan_order_detail' order.pk %}" style="text-decoration:none; color:inherit;">
+                    <div style="border:1px solid rgba(0,0,0,0.1); border-radius:12px; overflow:hidden; background:white; transition:0.2s; height:100%;"
+                         onmouseover="this.style.transform='translateY(-3px)'; this.style.boxShadow='0 8px 25px rgba(0,0,0,0.1)';"
+                         onmouseout="this.style.transform=''; this.style.boxShadow='';">
+                        {% if order.reference_image %}
+                            <img src="{{ order.reference_image.url }}" alt="{{ order.title }}"
+                                 style="width:100%; height:180px; object-fit:cover;">
+                        {% endif %}
+                        <div style="padding:1rem;">
+                            <h3 style="margin-bottom:0.5rem; font-size:1.1rem;">{{ order.title }}</h3>
+
+                            {% if order.categories.all %}
+                                <div style="display:flex; flex-wrap:wrap; gap:0.3rem; margin-bottom:0.5rem;">
+                                    {% for cat in order.categories.all|slice:":3" %}
+                                        <span style="background:rgba(99,102,241,0.15); color:var(--primary); padding:0.2rem 0.6rem; border-radius:4px; font-size:0.75rem;">
+                                            {{ cat.name }}
+                                        </span>
+                                    {% endfor %}
+                                </div>
+                            {% endif %}
+
+                            {% if order.buyer_budget_max %}
+                                <p style="color:#10b981; font-weight:600; font-size:0.9rem;">
+                                    بودجه: تا {{ order.buyer_budget_max|floatformat:"0" }} تومان
+                                </p>
+                            {% endif %}
+
+                            {% if order.deadline %}
+                                <p style="color:#f59e0b; font-size:0.85rem;">
+                                    مهلت: {{ order.deadline|date:"Y/m/d" }}
+                                </p>
+                            {% endif %}
+
+                            <p style="color:#999; font-size:0.75rem; margin-top:0.5rem;">
+                                {{ order.created_at|date:"Y/m/d" }} — {{ order.bids.count }} پیشنهاد
+                            </p>
+                        </div>
+                    </div>
+                </a>
+            {% endfor %}
+        </div>
+
+        <!-- صفحه‌بندی -->
+        {% if is_paginated %}
+            <div style="display:flex; justify-content:center; gap:0.5rem; margin-top:2rem;">
+                {% if page_obj.has_previous %}
+                    <a href="?page={{ page_obj.previous_page_number }}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if budget_max %}&budget_max={{ budget_max }}{% endif %}"
+                       class="btn">قبلی</a>
+                {% endif %}
+                <span style="padding:0.8rem 1.5rem; background:rgba(99,102,241,0.1); border-radius:12px;">
+                    صفحه {{ page_obj.number }} از {{ page_obj.paginator.num_pages }}
+                </span>
+                {% if page_obj.has_next %}
+                    <a href="?page={{ page_obj.next_page_number }}{% if selected_category %}&category={{ selected_category }}{% endif %}{% if budget_max %}&budget_max={{ budget_max }}{% endif %}"
+                       class="btn">بعدی</a>
+                {% endif %}
+            </div>
+        {% endif %}
+    {% else %}
+        <div style="text-align:center; padding:3rem; color:#999;">
+            <p style="font-size:3rem;">📭</p>
+            <p>در حال حاضر سفارشی موجود نیست.</p>
+            <p style="font-size:0.9rem; margin-top:0.5rem;">
+                وقتی سفارش جدیدی با تخصص شما ثبت شود، اینجا نمایش داده می‌شود.
+            </p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

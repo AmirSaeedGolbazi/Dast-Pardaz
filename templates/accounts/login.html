@@ -1,0 +1,55 @@
+{% extends 'base.html' %}
+
+{% block title %}ورود{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:420px; margin:0 auto;">
+    <h2 style="text-align:center; margin-bottom:0.5rem;">ورود به حساب</h2>
+    <p style="text-align:center; color:#64748b; margin-bottom:1.5rem;">
+        خوشحالیم که دوباره می‌بینیمتان 👋
+    </p>
+
+    <!-- تب‌ها -->
+    <div style="display:flex; gap:0.5rem; margin-bottom:1.5rem; background:rgba(99,102,241,0.08); padding:0.3rem; border-radius:12px;">
+        <a href="{% url 'accounts:login' %}"
+           style="flex:1; text-align:center; padding:0.6rem; border-radius:8px; text-decoration:none; font-weight:600; background:var(--primary); color:white;">
+            🔑 رمز عبور
+        </a>
+        <a href="{% url 'accounts:login_otp' %}"
+           style="flex:1; text-align:center; padding:0.6rem; border-radius:8px; text-decoration:none; font-weight:600; color:var(--primary);">
+            📱 کد پیامکی
+        </a>
+    </div>
+
+    {% if form.non_field_errors %}
+        <div class="errors" style="margin-bottom:1rem;">
+            {% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}
+        </div>
+    {% endif %}
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+
+        {% for field in form %}
+            <div class="form-group">
+                <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}
+                    <div class="errors">{% for e in field.errors %}<p>{{ e }}</p>{% endfor %}</div>
+                {% endif %}
+            </div>
+        {% endfor %}
+
+        <button type="submit" class="btn btn-success" style="width:100%; margin-top:0.5rem;">
+            ورود
+        </button>
+    </form>
+
+    <p style="text-align:center; margin-top:1.5rem; color:#64748b;">
+        حساب ندارید؟
+        <a href="{% url 'accounts:signup' %}" style="color:var(--primary); font-weight:600; text-decoration:none;">
+            ثبت‌نام
+        </a>
+    </p>
+</div>
+{% endblock %}

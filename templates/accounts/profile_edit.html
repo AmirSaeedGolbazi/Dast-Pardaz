@@ -1,0 +1,109 @@
+{% extends 'base.html' %}
+
+{% block title %}ویرایش اطلاعات{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width: 600px; margin: 0 auto;">
+    <h2>ویرایش اطلاعات</h2>
+
+    {% if not profile_is_complete %}
+        <div style="background: #fef3c7; border: 1px solid #fbbf24; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem;">
+            <strong>⚠️ اطلاعات شما کامل نیست</strong>
+            <p style="margin: 0.5rem 0 0 0;">برای ثبت سفارش یا ارائه پیشنهاد، لطفاً نام، نام خانوادگی و شماره شبا خود را کامل کنید.</p>
+        </div>
+    {% endif %}
+
+    <form method="post">
+        {% csrf_token %}
+
+        <h3 style="margin-top: 1.5rem;">اطلاعات شخصی</h3>
+
+        <div class="form-group">
+            <label for="{{ form.first_name.id_for_label }}">{{ form.first_name.label }} *</label>
+            {{ form.first_name }}
+            {% if form.first_name.errors %}
+                {% for e in form.first_name.errors %}
+                    <div class="errors">{{ e }}</div>
+                {% endfor %}
+            {% endif %}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.last_name.id_for_label }}">{{ form.last_name.label }} *</label>
+            {{ form.last_name }}
+            {% if form.last_name.errors %}
+                {% for e in form.last_name.errors %}
+                    <div class="errors">{{ e }}</div>
+                {% endfor %}
+            {% endif %}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.email.id_for_label }}">{{ form.email.label }}</label>
+            {{ form.email }}
+            {% if form.email.errors %}
+                {% for e in form.email.errors %}
+                    <div class="errors">{{ e }}</div>
+                {% endfor %}
+            {% endif %}
+        </div>
+
+        <div class="form-group">
+            <label>شماره موبایل</label>
+            <input type="text" value="{{ user.phone }}" disabled style="background: #f3f4f6; width: 100%; padding: 8px; border: 1px solid #ddd; border-radius: 4px;">
+            <small style="color: #6b7280;">شماره موبایل قابل تغییر نیست.</small>
+        </div>
+
+        <!-- فیلد شماره شبا -->
+        <div class="form-group">
+            <label for="{{ form.iban.id_for_label }}">{{ form.iban.label }} *</label>
+            {{ form.iban }}
+            {% if form.iban.help_text %}
+                <small style="color: #6b7280;">{{ form.iban.help_text }}</small>
+            {% endif %}
+            {% if form.iban.errors %}
+                {% for e in form.iban.errors %}
+                    <div class="errors">{{ e }}</div>
+                {% endfor %}
+            {% endif %}
+        </div>
+
+        <h3 style="margin-top: 1.5rem;">
+            {% if has_password %}تغییر رمز عبور{% else %}تعیین رمز عبور{% endif %}
+            <small style="color: #6b7280; font-weight: normal;">(اختیاری)</small>
+        </h3>
+
+        {% if has_password %}
+            <p style="color: #6b7280;">در حال حاضر رمز عبور دارید. اگر می‌خواهید عوض کنید، رمز جدید را وارد کنید.</p>
+        {% else %}
+            <p style="color: #6b7280;">هنوز رمز عبور تعیین نکرده‌اید. می‌توانید با کد پیامکی وارد شوید، یا برای راحتی بیشتر یک رمز تعیین کنید.</p>
+        {% endif %}
+
+        <div class="form-group">
+            <label for="{{ form.new_password.id_for_label }}">{{ form.new_password.label }}</label>
+            {{ form.new_password }}
+            {% if form.new_password.errors %}
+                {% for e in form.new_password.errors %}
+                    <div class="errors">{{ e }}</div>
+                {% endfor %}
+            {% endif %}
+            {% if form.new_password.help_text %}
+                <small style="color: #6b7280;">{{ form.new_password.help_text }}</small>
+            {% endif %}
+        </div>
+
+        <div class="form-group">
+            <label for="{{ form.new_password_confirm.id_for_label }}">{{ form.new_password_confirm.label }}</label>
+            {{ form.new_password_confirm }}
+            {% if form.new_password_confirm.errors %}
+                {% for e in form.new_password_confirm.errors %}
+                    <div class="errors">{{ e }}</div>
+                {% endfor %}
+            {% endif %}
+        </div>
+
+        <button type="submit" class="btn btn-success" style="margin-top: 1rem;">ذخیره اطلاعات</button>
+        <a href="{% url 'accounts:dashboard' %}" class="btn" style="margin-top: 1rem;">انصراف</a>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,48 @@
+{% extends 'broker_panel/base_broker.html' %}
+
+{% block title %}داشبورد واسطه{% endblock %}
+
+{% block content %}
+<h1>داشبورد مدیریت</h1>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 30px;">
+    <div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+        <h3>کل سفارشات</h3>
+        <p style="font-size: 2rem; font-weight: bold; color: #4f46e5;">{{ stats.total_orders }}</p>
+    </div>
+    <div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+        <h3>در انتظار بررسی</h3>
+        <p style="font-size: 2rem; font-weight: bold; color: #f59e0b;">{{ stats.pending_orders }}</p>
+    </div>
+    <div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+        <h3>کل پیشنهادات</h3>
+        <p style="font-size: 2rem; font-weight: bold; color: #10b981;">{{ stats.total_bids }}</p>
+    </div>
+</div>
+
+<h2>آخرین سفارشات</h2>
+<table>
+    <thead>
+        <tr>
+            <th>عنوان</th>
+            <th>خریدار</th>
+            <th>وضعیت</th>
+            <th>تاریخ</th>
+            <th>عملیات</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for order in recent_orders %}
+        <tr>
+            <td>{{ order.title }}</td>
+            <td>{{ order.buyer.get_full_name|default:order.buyer.phone }}</td>
+            <td>{{ order.get_status_display }}</td>
+            <td>{{ order.created_at|date:"Y/m/d" }}</td>
+            <td><a href="{% url 'broker_panel:order_detail' order.pk %}" class="btn btn-primary">جزئیات</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" style="text-align: center;">سفارشی ثبت نشده است.</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% endblock %}

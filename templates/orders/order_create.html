@@ -1,0 +1,172 @@
+{% extends 'base.html' %}
+
+{% block title %}ثبت سفارش جدید{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:700px; margin:0 auto;">
+    <h2>ثبت سفارش جدید</h2>
+    <p style="color:#666; margin-bottom:1.5rem;">
+        لطفاً جزئیات سفارش خود را وارد کنید. برای تشخیص دقیق‌تر، می‌توانید از عکس نمونه استفاده کنید.
+    </p>
+
+    <form method="post" enctype="multipart/form-data" id="order-form" onsubmit="handleFormSubmit()">
+        {% csrf_token %}
+
+        <!-- فیلدهای متنی فرم -->
+        {% for field in form %}
+            {% if field.name != 'categories' and field.name != 'reference_image' %}
+                <div class="form-group" style="margin-bottom: 1.5rem;">
+                    <label for="{{ field.id_for_label }}" style="display:block; margin-bottom:0.5rem; font-weight:bold;">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}
+                        <div class="errors" style="color:#ef4444; font-size:0.85rem; margin-top:5px;">{{ field.errors }}</div>
+                    {% endif %}
+                    {% if field.help_text %}
+                        <small style="color:#666;">{{ field.help_text }}</small>
+                    {% endif %}
+                </div>
+            {% endif %}
+        {% endfor %}
+
+        <!-- بخش ویژه: آپلود عکس و هوش مصنوعی -->
+        <div class="form-group" style="background: #f3f4f6; padding: 1.5rem; border-radius: 10px; border: 1px dashed #cbd5e1; margin-bottom: 1.5rem;">
+            <label style="font-weight:bold; display:block; margin-bottom:0.5rem;">📸 عکس نمونه (رفرنس)</label>
+            <input type="file" name="reference_image" id="id_reference_image" accept="image/*" style="margin-bottom: 1rem; width: 100%;">
+
+            <button type="button" id="ai-btn" disabled
+                    style="background: #9ca3af; color: white; padding: 10px 20px; border: none; border-radius: 6px; cursor: not-allowed; transition: 0.3s; font-weight: bold;">
+                ✨ تشخیص دسته‌بندی با هوش مصنوعی
+            </button>
+
+            <small id="ai-msg" style="display: block; margin-top: 10px; font-size: 0.9rem;"></small>
+        </div>
+
+        <!-- بخش دسته‌بندی‌ها -->
+        <div class="form-group" style="margin-bottom: 2rem;">
+            <label style="font-weight:bold; display:block; margin-bottom:0.5rem;">🏷️ دسته‌بندی سفارش</label>
+            <div class="category-checkboxes">
+                {% for category in form.categories.field.queryset %}
+                    <label class="category-checkbox" id="label-cat-{{ category.id }}">
+                        <input type="checkbox" name="categories" value="{{ category.id }}" id="check-cat-{{ category.id }}"
+                               {% if category.id in form.categories.value|default:'' %}checked{% endif %}>
+                        <span>{{ category.name }}</span>
+                    </label>
+                {% endfor %}
+            </div>
+            {% if form.categories.errors %}
+                <div class="errors" style="color:#ef4444; margin-top:5px;">{{ form.categories.errors }}</div>
+            {% endif %}
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+            <button type="submit" id="submit-btn" class="btn btn-success" style="flex:1;">ثبت نهایی سفارش</button>
+            <a href="{% url 'orders:list' %}" class="btn" style="background:#e5e7eb; color:#374151;">انصراف</a>
+        </div>
+    </form>
+</div>
+
+<style>
+    .category-checkboxes {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 0.8rem;
+    }
+    .category-checkbox {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        background: white;
+        padding: 0.8rem;
+        border-radius: 8px;
+        border: 2px solid #e5e7eb;
+        cursor: pointer;
+        transition: 0.2s;
+    }
+    .category-checkbox:hover {
+        border-color: #6366f1;
+        background: #eef2ff;
+    }
+    .category-checkbox input[type="checkbox"] {
+        width: 18px;
+        height: 18px;
+        accent-color: #6366f1;
+    }
+    /* استایل دکمه غیرفعال */
+    #ai-btn:disabled { opacity: 0.7; cursor: not-allowed; }
+    #submit-btn:disabled { opacity: 0.7; cursor: not-allowed; }
+</style>
+
+<script>
+    const fileInput = document.getElementById('id_reference_image');
+    const aiBtn = document.getElementById('ai-btn');
+    const aiMsg = document.getElementById('ai-msg');
+
+    // ۱. فعال شدن دکمه هوش مصنوعی پس از انتخاب عکس
+    fileInput.addEventListener('change', function() {
+        if (this.files && this.files[0]) {
+            aiBtn.disabled = false;
+            aiBtn.style.background = '#6366f1'; // رنگ بنفش/آبی
+            aiBtn.style.cursor = 'pointer';
+            aiMsg.innerText = '';
+        } else {
+            aiBtn.disabled = true;
+            aiBtn.style.background = '#9ca3af';
+            aiBtn.style.cursor = 'not-allowed';
+        }
+    });
+
+    // ۲. عملکرد دکمه هوش مصنوعی
+    aiBtn.addEventListener('click', function() {
+        const formData = new FormData();
+        formData.append('reference_image', fileInput.files[0]);
+        formData.append('csrfmiddlewaretoken', '{{ csrf_token }}');
+
+        const originalText = aiBtn.innerText;
+        aiBtn.innerText = '⏳ در حال تحلیل عکس...';
+        aiBtn.disabled = true;
+
+        fetch("{% url 'orders:ai_detect_category' %}", {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            aiBtn.innerText = originalText;
+            aiBtn.disabled = false;
+
+            if (data.status === 'success') {
+                const checkbox = document.getElementById(`check-cat-${data.category_id}`);
+                const label = document.getElementById(`label-cat-${data.category_id}`);
+
+                if (checkbox) {
+                    checkbox.checked = true;
+                    // اسکرول به سمت دسته‌بندی انتخاب شده
+                    label.scrollIntoView({behavior: "smooth", block: "center"});
+                    label.style.borderColor = "#10b981";
+                    label.style.background = "#d1fae5";
+
+                    aiMsg.style.color = "#10b981";
+                    aiMsg.innerText = `✅ هوش مصنوعی دسته «${data.category_name}» را شناسایی کرد.`;
+                }
+            } else {
+                aiMsg.style.color = "#ef4444";
+                aiMsg.innerText = `❌ ${data.message || 'خطا در تشخیص.'}`;
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            aiBtn.innerText = originalText;
+            aiBtn.disabled = false;
+            aiMsg.style.color = "#ef4444";
+            aiMsg.innerText = 'خطا در برقراری ارتباط با سرور.';
+        });
+    });
+
+    // ۳. جلوگیری از ثبت تکراری (غیرفعال کردن دکمه بعد از کلیک)
+    function handleFormSubmit() {
+        const btn = document.getElementById('submit-btn');
+        btn.disabled = true;
+        btn.innerText = '⏳ در حال ثبت سفارش...';
+    }
+</script>
+{% endblock %}

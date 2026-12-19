@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+
+{% block title %}تخصص‌های من{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:800px; margin:0 auto;">
+    <h2>تخصص‌های من</h2>
+    <p style="color:#64748b; margin-bottom:1.5rem;">
+        کتگوری‌هایی که می‌توانید انجام دهید را انتخاب کنید.
+        وقتی سفارشی با این کتگوری‌ها ثبت شود، برای شما ارسال می‌شود.
+    </p>
+
+    {% if current_specialties %}
+        <div style="margin-bottom:1.5rem;">
+            <strong>تخصص‌های فعلی شما:</strong>
+            <div style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-top:0.5rem;">
+                {% for sp in current_specialties %}
+                    <span style="background:#27ae60; color:white; padding:0.3rem 0.8rem; border-radius:4px;">
+                        {{ sp.category.name }}
+                    </span>
+                {% endfor %}
+            </div>
+        </div>
+    {% endif %}
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save_specialties">
+
+        <div class="form-group">
+            <label>کتگوری‌هایی که می‌توانم انجام دهم</label>
+            <div class="category-checkboxes">
+                {% for category in form.fields.categories.queryset %}
+                    <label class="category-checkbox">
+                        <input type="checkbox"
+                               name="categories"
+                               value="{{ category.id }}"
+                               {% if category.id in form.initial.categories %}checked{% endif %}>
+                        <span>{{ category.name }}</span>
+                    </label>
+                {% endfor %}
+            </div>
+            {% if form.categories.errors %}
+                <div class="errors">{{ form.categories.errors }}</div>
+            {% endif %}
+        </div>
+
+        <button type="submit" class="btn btn-success">ذخیره تخصص‌ها</button>
+    </form>
+
+    <hr style="margin:2rem 0; border:none; border-top:1px solid rgba(0,0,0,0.1);">
+
+    <!-- بخش افزودن کتگوری جدید -->
+    <h3 style="color:var(--primary); margin-bottom:1rem;">➕ کتگوری جدید اضافه کن</h3>
+    <p style="color:#64748b; font-size:0.9rem; margin-bottom:1rem;">
+        اگر تخصص شما در لیست نیست، آن را اضافه کنید. بعد از تأیید، به لیست تخصص‌های همه سازنده‌ها اضافه می‌شود.
+    </p>
+
+    <form method="post" novalidate>
+        {% csrf_token %}
+        <input type="hidden" name="action" value="add_category">
+
+        <div class="form-group">
+            <label>{{ new_category_form.name.label }} <span style="color:#ef4444;">*</span></label>
+            {{ new_category_form.name }}
+            {% if new_category_form.name.errors %}
+                <div class="errors">{% for e in new_category_form.name.errors %}<p>{{ e }}</p>{% endfor %}</div>
+            {% endif %}
+        </div>
+
+        <div class="form-group">
+            <label>{{ new_category_form.description.label }}</label>
+            {{ new_category_form.description }}
+            {% if new_category_form.description.errors %}
+                <div class="errors">{% for e in new_category_form.description.errors %}<p>{{ e }}</p>{% endfor %}</div>
+            {% endif %}
+        </div>
+
+        <button type="submit" class="btn" style="background:#10b981;">افزودن کتگوری</button>
+    </form>
+</div>
+
+<style>
+    .category-checkboxes {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 0.6rem;
+        margin-top: 0.5rem;
+    }
+
+    .category-checkbox {
+        display: flex !important;
+        flex-direction: row !important;
+        align-items: center !important;
+        gap: 0.6rem;
+        background: rgba(99,102,241,0.08);
+        padding: 0.7rem 0.9rem;
+        border-radius: 8px;
+        border: 2px solid transparent;
+        cursor: pointer;
+        font-weight: 500;
+        transition: 0.2s;
+        margin: 0 !important;
+    }
+
+    .category-checkbox:hover {
+        background: rgba(99,102,241,0.15);
+        border-color: rgba(99,102,241,0.3);
+    }
+
+    .category-checkbox input[type="checkbox"] {
+        width: 18px !important;
+        height: 18px !important;
+        margin: 0 !important;
+        accent-color: var(--primary);
+        cursor: pointer;
+        flex-shrink: 0;
+        display: inline-block !important;
+    }
+
+    .category-checkbox span {
+        flex: 1;
+        font-size: 0.95rem;
+        color: var(--text-dark);
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,193 @@
+{% extends 'base.html' %}
+
+{% block title %}وضعیت سفارش {{ prod.order.title }}{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:820px; margin:0 auto;">
+
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem; margin-bottom:1.25rem;">
+        <div>
+            <h2 style="margin-bottom:0.35rem;">📦 {{ prod.order.title }}</h2>
+            <p style="color:var(--text-muted); font-size:0.95rem;">
+                {% if is_buyer %}
+                    شما خریدار این سفارش هستید
+                {% elif is_artisan %}
+                    شما سازنده این سفارش هستید
+                {% else %}
+                    نمای مدیریت / واسطه
+                {% endif %}
+            </p>
+        </div>
+
+        <span style="background:var(--primary-soft); color:var(--primary); padding:0.4rem 1rem; border-radius:999px; font-weight:700; font-size:0.9rem;">
+            {{ prod.get_status_display }}
+        </span>
+    </div>
+
+    <!-- نوار پیشرفت -->
+    <div style="background:var(--surface-muted); border:1px solid #e2e8f0; padding:1rem 1.25rem; border-radius:14px; margin-bottom:1.5rem;">
+        <div style="display:flex; justify-content:space-between; font-size:0.88rem; color:var(--text-muted); margin-bottom:0.5rem;">
+            <span>پیشرفت سفارش</span>
+            <strong>{{ prod.progress_percent }}٪</strong>
+        </div>
+        <div style="background:#e2e8f0; height:10px; border-radius:999px; overflow:hidden;">
+            <div style="width:{{ prod.progress_percent }}%; background:linear-gradient(90deg, #6366f1, #10b981); height:100%; transition:width 0.3s ease;"></div>
+        </div>
+    </div>
+
+    <!-- جدول جزئیات مالی و زمانی -->
+    <table style="margin-bottom:1.5rem;">
+        <tbody>
+            <tr>
+                <td style="font-weight:600;">مبلغ کل</td>
+                <td><strong>{{ prod.total_amount|floatformat:"0" }} تومان</strong></td>
+            </tr>
+            <tr>
+                <td style="font-weight:600;">بیعانه (۳۲٪)</td>
+                <td>
+                    {{ prod.deposit_amount|floatformat:"0" }} تومان —
+                    {% if prod.deposit_paid %}
+                        <span style="color:var(--success); font-weight:700;">✅ پرداخت شد</span>
+                    {% else %}
+                        <span style="color:var(--warning); font-weight:700;">⏳ پرداخت نشده</span>
+                    {% endif %}
+                </td>
+            </tr>
+            <tr>
+                <td style="font-weight:600;">باقی‌مانده (۶۸٪)</td>
+                <td>
+                    {{ prod.remaining_amount|floatformat:"0" }} تومان —
+                    {% if prod.final_paid %}
+                        <span style="color:var(--success); font-weight:700;">✅ پرداخت شد</span>
+                    {% else %}
+                        <span style="color:var(--warning); font-weight:700;">⏳ پرداخت نشده</span>
+                    {% endif %}
+                </td>
+            </tr>
+            <tr>
+                <td style="font-weight:600;">مهلت ساخت</td>
+                <td>{{ prod.accepted_bid.delivery_days }} روز</td>
+            </tr>
+        </tbody>
+    </table>
+
+    {# ---------------- مرحله ۱: منتظر بیعانه ---------------- #}
+    {% if prod.status == 'deposit' %}
+        {% if is_buyer %}
+            <div style="background:#fffbeb; border:1px solid #fcd34d; padding:1.25rem; border-radius:14px; margin-bottom:1.25rem;">
+                <h3 style="color:#92400e; margin-bottom:0.4rem;">💳 پرداخت بیعانه برای شروع ساخت</h3>
+                <p style="color:#78350f; margin-bottom:1rem;">
+                    برای شروع ساخت توسط سازنده، ۳۲٪ مبلغ کل را به‌عنوان بیعانه پرداخت کنید.
+                </p>
+
+                <form method="post" action="{% url 'production:process_payment' prod.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success">
+                        🧪 پرداخت آزمایشی بیعانه ({{ prod.deposit_amount|floatformat:"0" }} تومان)
+                    </button>
+                </form>
+
+                <small style="display:block; margin-top:0.65rem; color:#92400e;">
+                    درگاه بانکی واقعی هنوز متصل نشده است؛ با کلیک روی دکمه بالا پرداخت به‌صورت آزمایشی ثبت می‌شود.
+                </small>
+            </div>
+        {% else %}
+            <div style="background:var(--surface-muted); border:1px solid #e2e8f0; padding:1rem 1.25rem; border-radius:12px; color:var(--text-muted);">
+                ⏳ منتظر پرداخت بیعانه توسط خریدار هستیم. به‌محض واریز، در تلگرام به شما اطلاع می‌دهیم.
+            </div>
+        {% endif %}
+
+    {# ---------------- مرحله ۲: در حال ساخت ---------------- #}
+    {% elif prod.status == 'production' %}
+        {% if is_artisan %}
+            <div style="background:#ecfdf5; border:1px solid #6ee7b7; padding:1.25rem; border-radius:14px; margin-bottom:1.25rem;">
+                <h3 style="color:#065f46; margin-bottom:0.4rem;">🛠️ سفارش در مرحله ساخت است</h3>
+                <p style="color:#047857; margin-bottom:1rem;">
+                    بیعانه واریز شده است. پس از اتمام ساخت و ارسال سفارش، دکمه زیر را بزنید.
+                </p>
+                <form method="post" action="{% url 'production:mark_shipped' prod.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn"
+                            onclick="return confirm('ساخت تمام شده و سفارش را ارسال کرده‌اید؟')">
+                        🚀 ثبت ارسال سفارش
+                    </button>
+                </form>
+            </div>
+        {% else %}
+            <div style="background:var(--surface-muted); border:1px solid #e2e8f0; padding:1rem 1.25rem; border-radius:12px; color:var(--text-body);">
+                🛠️ سازنده در حال ساخت سفارش شماست.
+            </div>
+        {% endif %}
+
+    {# ---------------- مرحله ۳: ارسال شده ---------------- #}
+    {% elif prod.status == 'shipped' %}
+        {% if is_buyer %}
+            <div style="background:#eff6ff; border:1px solid #93c5fd; padding:1.25rem; border-radius:14px; margin-bottom:1.25rem;">
+                <h3 style="color:#1e40af; margin-bottom:0.4rem;">🚚 سفارش ارسال شد — تسویه نهایی</h3>
+                <p style="color:#1e3a8a; margin-bottom:1rem;">
+                    سفارش شما ارسال شده است. پس از دریافت و بررسی، ۶۸٪ باقی‌مانده را پرداخت کنید.
+                </p>
+
+                <form method="post" action="{% url 'production:process_payment' prod.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success">
+                        🧪 پرداخت آزمایشی تسویه نهایی ({{ prod.remaining_amount|floatformat:"0" }} تومان)
+                    </button>
+                </form>
+
+                <small style="display:block; margin-top:0.65rem; color:#1e40af;">
+                    حالت آزمایشی فعال است؛ با کلیک روی دکمه، تسویه نهایی بدون درگاه ثبت می‌شود.
+                </small>
+            </div>
+        {% else %}
+            <div style="background:var(--surface-muted); border:1px solid #e2e8f0; padding:1rem 1.25rem; border-radius:12px; color:var(--text-body);">
+                🚚 ارسال ثبت شده است — منتظر تسویه نهایی خریدار.
+            </div>
+        {% endif %}
+
+    {# ---------------- مرحله ۴: تکمیل ---------------- #}
+    {% elif prod.status == 'completed' %}
+        <div style="background:#dcfce7; border:1px solid #86efac; padding:1.5rem; border-radius:14px; text-align:center;">
+            <h3 style="color:#166534; margin-bottom:0.35rem;">🎉 سفارش تکمیل شد</h3>
+            <p style="color:#15803d;">تمام پرداخت‌ها انجام شد و فرآیند سفارش با موفقیت بسته شد.</p>
+        </div>
+
+    {# ---------------- مرحله ۵: لغو ---------------- #}
+    {% elif prod.status == 'cancelled' %}
+        <div style="background:#fee2e2; border:1px solid #fca5a5; padding:1.5rem; border-radius:14px; text-align:center;">
+            <h3 style="color:#991b1b; margin-bottom:0.35rem;">❌ سفارش لغو شد</h3>
+            {% if prod.deposit_paid %}
+                <p style="color:#b91c1c;">بیعانه به طرف مقابل بازگردانده می‌شود.</p>
+            {% endif %}
+            {% if prod.cancel_reason %}
+                <p style="color:var(--text-muted); margin-top:0.5rem;">دلیل لغو: {{ prod.cancel_reason }}</p>
+            {% endif %}
+        </div>
+    {% endif %}
+
+    {# ---------------- فرم لغو برای خریدار یا سازنده ---------------- #}
+    {% if prod.can_cancel and is_buyer or prod.can_cancel and is_artisan %}
+        <form method="post" action="{% url 'production:cancel' prod.pk %}" style="margin-top:1.75rem; padding-top:1.25rem; border-top:1px solid #e2e8f0;">
+            {% csrf_token %}
+            <div class="form-group" style="margin-bottom:0.75rem;">
+                <label for="cancel-reason" style="font-size:0.88rem; color:var(--text-muted);">لغو سفارش (در صورت نیاز)</label>
+                <input type="text" id="cancel-reason" name="reason" placeholder="دلیل لغو (اختیاری)">
+            </div>
+            <button type="submit" class="btn btn-danger btn-sm"
+                    onclick="return confirm('سفارش لغو شود؟{% if prod.deposit_paid %} بیعانه به طرف مقابل برگشت داده می‌شود.{% endif %}')">
+                ❌ لغو سفارش
+            </button>
+        </form>
+    {% endif %}
+
+    <div style="margin-top:1.75rem;">
+        {% if is_buyer %}
+            <a href="{% url 'orders:detail' prod.order.pk %}" class="btn btn-sm">← بازگشت به جزئیات سفارش</a>
+        {% elif is_artisan %}
+            <a href="{% url 'orders:my_bids' %}" class="btn btn-sm">← بازگشت به پیشنهادات من</a>
+        {% else %}
+            <a href="{% url 'broker_panel:order_detail' prod.order.pk %}" class="btn btn-sm">← بازگشت به پنل واسطه</a>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

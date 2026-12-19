@@ -1,0 +1,100 @@
+{% extends 'broker_panel/base_broker.html' %}
+
+{% block title %}لیست سفارشات{% endblock %}
+
+{% block content %}
+<h1 style="margin-bottom:1.5rem;">همه سفارشات</h1>
+
+<div class="card">
+    <!-- فیلترها -->
+    <form method="get" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:1rem; align-items:end; margin-bottom:1.5rem;">
+        <div>
+            <label style="display:block; margin-bottom:0.4rem; font-size:0.85rem; color:#64748b;">جستجو</label>
+            <input type="text" name="q" value="{{ search }}" placeholder="عنوان، شماره، نام..."
+                   style="width:100%; padding:0.6rem; border:2px solid #e2e8f0; border-radius:8px; font-family:inherit;">
+        </div>
+        <div>
+            <label style="display:block; margin-bottom:0.4rem; font-size:0.85rem; color:#64748b;">وضعیت</label>
+            <select name="status" style="width:100%; padding:0.6rem; border:2px solid #e2e8f0; border-radius:8px; font-family:inherit;">
+                <option value="">همه</option>
+                {% for value, label in statuses %}
+                    <option value="{{ value }}" {% if selected_status == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div style="display:flex; gap:0.5rem;">
+            <button type="submit" class="btn">اعمال فیلتر</button>
+            <a href="{% url 'broker_panel:order_list' %}" class="btn" style="background:#64748b;">پاک کردن</a>
+        </div>
+    </form>
+
+    <!-- مرتب‌سازی -->
+    <div style="margin-bottom:1rem; display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center; background:#f8fafc; padding:0.8rem; border-radius:8px;">
+        <strong style="font-size:0.85rem; color:#64748b;">مرتب‌سازی:</strong>
+        <a href="?sort=newest{% if selected_status %}&status={{ selected_status }}{% endif %}{% if search %}&q={{ search }}{% endif %}"
+           class="btn btn-sm {% if current_sort == 'newest' %}btn-success{% endif %}"
+           style="{% if current_sort != 'newest' %}background:#e2e8f0; color:#475569;{% endif %}">🕐 جدیدترین</a>
+        <a href="?sort=oldest{% if selected_status %}&status={{ selected_status }}{% endif %}{% if search %}&q={{ search }}{% endif %}"
+           class="btn btn-sm {% if current_sort == 'oldest' %}btn-success{% endif %}"
+           style="{% if current_sort != 'oldest' %}background:#e2e8f0; color:#475569;{% endif %}">📅 قدیمی‌ترین</a>
+        <a href="?sort=cheapest{% if selected_status %}&status={{ selected_status }}{% endif %}{% if search %}&q={{ search }}{% endif %}"
+           class="btn btn-sm {% if current_sort == 'cheapest' %}btn-success{% endif %}"
+           style="{% if current_sort != 'cheapest' %}background:#e2e8f0; color:#475569;{% endif %}">💰 کمترین قیمت</a>
+        <a href="?sort=fastest{% if selected_status %}&status={{ selected_status }}{% endif %}{% if search %}&q={{ search }}{% endif %}"
+           class="btn btn-sm {% if current_sort == 'fastest' %}btn-success{% endif %}"
+           style="{% if current_sort != 'fastest' %}background:#e2e8f0; color:#475569;{% endif %}">⚡ سریع‌ترین تحویل</a>
+    </div>
+
+    {% if orders %}
+        <table>
+            <thead>
+                <tr>
+                    <th>عنوان</th>
+                    <th>خریدار</th>
+                    <th>وضعیت</th>
+                    <th>کمترین قیمت</th>
+                    <th>سریع‌ترین تحویل</th>
+                    <th>تاریخ</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for order in orders %}
+                    <tr>
+                        <td><strong>{{ order.title }}</strong></td>
+                        <td>{{ order.buyer.get_full_name|default:order.buyer.phone }}</td>
+                        <td><span class="badge badge-info">{{ order.get_status_display }}</span></td>
+                        <td>
+                            {% if order.min_price %}
+                                <span style="color:#10b981; font-weight:600;">
+                                    {{ order.min_price|floatformat:"0" }} تومان
+                                </span>
+                            {% else %}
+                                <span style="color:#94a3b8; font-size:0.85rem;">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if order.min_delivery_days %}
+                                <span style="color:#f59e0b; font-weight:600;">
+                                    {{ order.min_delivery_days }} روز
+                                </span>
+                            {% else %}
+                                <span style="color:#94a3b8; font-size:0.85rem;">—</span>
+                            {% endif %}
+                        </td>
+                        <td style="color:#64748b; font-size:0.85rem;">{{ order.created_at|date:"Y/m/d" }}</td>
+                        <td>
+                            <a href="{% url 'broker_panel:order_detail' order.pk %}" class="btn btn-sm">مشاهده</a>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <div style="text-align:center; padding:3rem; color:#999;">
+            <p style="font-size:3rem;">📭</p>
+            <p>سفارشی یافت نشد.</p>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
